@@ -31,12 +31,49 @@ async function git(...args: string[]): Promise<string> {
     return stdout.trim();
 }
 
-async function isGitRepo(): Promise<boolean> {
+/** Returns null if updates can run here, otherwise the reason they can't. */
+async function gitProblem(): Promise<string | null> {
     try {
-        return (await git('rev-parse', '--is-inside-work-tree')) === 'true';
-    } catch {
-        return false;
+        if ((await git('rev-parse', '--is-inside-work-tree')) === 'true') {
+            return null;
+        }
+        return `${process.cwd()} is not inside a git work tree.`;
+    } catch (e: any) {
+        if (e?.code === 'ENOENT') {
+            return `git was not found on the PATH of the app process (PATH=${process.env.PATH}).`;
+        }
+        const stderr = String(e?.stderr || e?.message || e).trim();
+        return `git failed in ${process.cwd()}: ${stderr}`;
     }
+}
+
+/**
+ * GitHub SSH remotes need a key the app's user can use without a prompt, which
+ * often isn't true under systemd. Public repos can be fetched over HTTPS with no
+ * auth, so prefer that. Returns null for anything that isn't a GitHub SSH remote.
+ */
+export function githubHttpsUrl(remoteUrl: string): string | null {
+    const match = remoteUrl.trim().match(/^(?:ssh:\/\/)?git@github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/);
+    return match ? `https://github.com/${match[1]}/${match[2]}.git` : null;
+}
+
+/**
+ * Fetch origin into refs/remotes/origin/*. For GitHub SSH remotes this tries
+ * HTTPS first and falls back to the configured remote (e.g. for private forks).
+ * The user's remote config is never changed.
+ */
+async function fetchOrigin(runner: (args: string[]) => Promise<unknown>) {
+    const remoteUrl = await git('remote', 'get-url', REMOTE);
+    const httpsUrl = githubHttpsUrl(remoteUrl);
+    if (httpsUrl) {
+        try {
+            await runner(['fetch', '--prune', httpsUrl, `+refs/heads/*:refs/remotes/${REMOTE}/*`]);
+            return;
+        } catch {
+            // Fall back to the remote as configured.
+        }
+    }
+    await runner(['fetch', '--prune', REMOTE]);
 }
 
 async function remoteBranches(): Promise<string[]> {
@@ -87,7 +124,7 @@ async function performUpdate(branch: string) {
         throw new Error(`You have local changes, commit or stash them first:\n${dirty}`);
     }
 
-    await run('git', ['fetch', '--prune', REMOTE], gitEnv);
+    await fetchOrigin(args => run('git', args, gitEnv));
 
     const current = await git('rev-parse', '--abbrev-ref', 'HEAD');
     if (current !== branch) {
@@ -108,13 +145,14 @@ async function performUpdate(branch: string) {
 
 router.get('/info', async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!(await isGitRepo())) {
-            res.json({ available: false });
+        const problem = await gitProblem();
+        if (problem) {
+            res.json({ available: false, reason: problem });
             return;
         }
         let fetchError: string | null = null;
         try {
-            await git('fetch', '--prune', REMOTE);
+            await fetchOrigin(args => git(...args));
         } catch (e) {
             fetchError = (e as Error).message;
         }
@@ -151,10 +189,8 @@ router.post('/', express.json(), async (req: Request, res: Response, next: NextF
         Object.assign(state, { running: true, log: [], error: null, finished: false });
 
         const branch = String(req.body?.branch || DEFAULT_BRANCH);
-        let validationError: string | null = null;
-        if (!(await isGitRepo())) {
-            validationError = 'This install is not a git checkout.';
-        } else if (!BRANCH_PATTERN.test(branch) || !(await remoteBranches()).includes(branch)) {
+        let validationError = await gitProblem();
+        if (!validationError && (!BRANCH_PATTERN.test(branch) || !(await remoteBranches()).includes(branch))) {
             validationError = `Unknown branch "${branch}".`;
         }
         if (validationError) {

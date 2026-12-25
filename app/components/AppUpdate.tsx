@@ -4,6 +4,7 @@ import { useSocket } from '../contexts/QueueContext';
 
 type UpdateInfo = {
     available: boolean;
+    reason?: string;
     branch?: string;
     commit?: string;
     branches?: string[];
@@ -133,9 +134,16 @@ export default function AppUpdate() {
                     <p className="text-sm text-red-600 dark:text-red-400">Could not check for updates: {loadError}</p>
                 )}
                 {info && !info.available && (
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Updates need git installed and the app running from a git clone.
-                    </p>
+                    <div className="space-y-2">
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                            Updates need git installed and the app running from a git clone.
+                        </p>
+                        {info.reason && (
+                            <pre data-testid="updateUnavailableReason" className="rounded-lg bg-gray-100 dark:bg-gray-900 text-gray-700 dark:text-gray-300 text-xs p-3 whitespace-pre-wrap">
+                                {info.reason}
+                            </pre>
+                        )}
+                    </div>
                 )}
                 {info?.available && (
                     <>
