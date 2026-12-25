@@ -101,7 +101,7 @@ export default function Watch() {
   };
 
   return (
-      <div className="relative h-screen bg-gray-100 dark:bg-gray-900 flex flex-col md:flex-row">
+      <div className="relative h-[calc(100dvh-6rem)] overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-900 flex flex-col md:flex-row">
         {/* Mobile Header */}
         <div className="md:hidden flex items-center justify-between p-4 bg-white dark:bg-gray-800 shadow-lg">
           <button
@@ -119,13 +119,13 @@ export default function Watch() {
         <div className={`
         fixed md:relative
         w-full md:w-80
-        h-full md:h-auto
+        h-full
+        md:flex-shrink-0 flex flex-col
         z-50 md:z-auto
         transition-transform duration-300 ease-in-out
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
         bg-white dark:bg-gray-800
         shadow-lg
-        overflow-y-auto
       `}>
           <div className="hidden md:block p-4 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2 truncate">
@@ -133,7 +133,7 @@ export default function Watch() {
             </h2>
           </div>
 
-          <div className="divide-y divide-gray-200 dark:divide-gray-700">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700">
             {files.map((file) => (
                 <div
                     key={file}
@@ -176,7 +176,7 @@ export default function Watch() {
         </div>
 
         {/* Video Player */}
-        <div className="flex-1 bg-black">
+        <div className="flex-1 min-h-0 min-w-0 bg-black">
           {selectedFile ? (
               <div className="h-full">
                 <VideoPlayer src={`/transcode/${hash}?file=${encodeURIComponent(selectedFile)}`} />
