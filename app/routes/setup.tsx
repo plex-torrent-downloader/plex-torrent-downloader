@@ -11,6 +11,7 @@ import search from '../search.server';
 import { Save, LogOut, PowerOff, Check, X, HardDrive, Shield, Search as SearchIcon, Cpu, User, Tv, ChevronRight, Plus } from 'lucide-react';
 import { exec as cpExec } from 'child_process';
 import { promisify } from 'util';
+import AppUpdate from '../components/AppUpdate';
 
 async function checkFFmpeg(): Promise<boolean> {
   const exec = promisify(cpExec);
@@ -284,6 +285,9 @@ export default function Setup() {
             </div>
           </div>
         </div>
+
+        {/* App Updates */}
+        {settings.settings && <AppUpdate />}
 
         {/* Jellyfin Integrations */}
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">

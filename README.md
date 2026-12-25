@@ -62,6 +62,11 @@ curl https://raw.githubusercontent.com/plex-torrent-downloader/installers/master
 - then run  `npm run start`
 - Browse to `http://localhost:3000/setup` and configure the app settings
 
+### Updating
+If you installed from a git clone, you can update from **Settings → App Updates**. Pick a branch (default `master`) and click **Update & Restart**. The app pulls the latest code, runs `npm install --omit=dev`, `prisma generate`, `prisma migrate deploy` and `npm run build`, then exits.
+
+The app does not restart itself after an update. Run it under systemd with `Restart=always` (or pm2) so it comes back up automatically. If an update fails partway through, the app keeps running the previous version and shows the log.
+
 ### Usage
 Browse to http://localhost:3000.
 

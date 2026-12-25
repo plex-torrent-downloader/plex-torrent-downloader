@@ -9,6 +9,7 @@ import {sendMessage} from "./socketio";
 import transcode from "./transcode";
 import scheduledDownloadsRoutes from "./scheduledDownloads";
 import jellyfinServersRoutes from "./jellyfinServers";
+import updateRoutes from "./update";
 
 const router = Router();
 
@@ -20,6 +21,7 @@ router.use('/collections', collections);
 router.use('/transcode', transcode);
 router.use('/scheduled_downloads', scheduledDownloadsRoutes);
 router.use('/jellyfin_servers', jellyfinServersRoutes);
+router.use('/actions/update', updateRoutes);
 
 router.post('/add', async (req: PTDRequest, res: Response, next: NextFunction) => {
     let postData = '';

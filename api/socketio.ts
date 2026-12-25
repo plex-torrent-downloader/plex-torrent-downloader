@@ -69,3 +69,7 @@ export function startSocketIo(server: HttpServer) {
 export function sendMessage(title: string, message: string):void {
     io?.emit('message', { title, message });
 }
+
+export function emit(event: string, data: unknown):void {
+    io?.emit(event, data);
+}
